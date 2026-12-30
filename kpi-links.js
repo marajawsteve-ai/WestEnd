@@ -11,7 +11,7 @@
     "lion-king": { ltdPath: "musical/the-lion-king-tickets", ttId: "302", oltSlug: "disneys-the-lion-king-92712" },
     "hamilton": { ltdPath: "musical/hamilton-tickets", ttId: "20561", oltSlug: "hamilton-tickets-366811" },
     "les-mis": { ltdPath: "musical/les-miserables-tickets", ttId: "300", oltSlug: "les-miserables-76782" },
-    "phantom": { ltdPath: "musical/the-phantom-of-the-opera-tickets", ttId: "308", oltSlug: "the-phantom-of-the-opera-98504" },
+    "phantom": { ltdPath: "musical/phantom-of-the-opera-tickets", ttId: "308", oltSlug: "the-phantom-of-the-opera-98504" },
     "mamma-mia": { ltdPath: "musical/mamma-mia-tickets", ttId: "304", oltSlug: "mamma-mia-148257" },
     "matilda": { ltdPath: "musical/matilda-the-musical-tickets", ttId: "305", oltSlug: "matilda-the-musical-116048" },
     "six": { ltdPath: "musical/six-the-musical-tickets", ttId: "18456", oltSlug: "six-vaudeville-theatre-111428236" },
