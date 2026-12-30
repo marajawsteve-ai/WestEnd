@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>West End Ticket Finder & 3-Way Price Comparator</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & WEST END THEATRE DARK THEME
+       Zero-dependency vanilla CSS with deep slate/charcoal, gold & emerald accents
+       ========================================================================== */
+    :root {
+      --bg-base: #0b0e14;
+      --bg-surface: #131823;
+      --bg-surface-2: #1a2130;
+      --bg-surface-3: #222b3e;
+      --border: #2a3449;
+      --border-strong: #3a4763;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --gold: #eab308;
+      --gold-soft: rgba(234, 179, 8, 0.14);
+      --gold-border: rgba(234, 179, 8, 0.4);
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.4);
+
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --cyan-border: rgba(6, 182, 212, 0.4);
+
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --rose-border: rgba(244, 63, 94, 0.4);
+
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top center, #161d2d 0%, var(--bg-base) 55%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    /* ==========================================================================
+       HEADER & CONTROLS PANEL
+       ========================================================================== */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #facc15 0%, #b45309 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .provider-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .status-pill.loading .status-dot {
+      background: var(--gold);
+      animation: pulse 1.1s infinite;
+    }
+    .status-pill.ok .status-dot {
+      background: var(--emerald);
+    }
+    .status-pill.error .status-dot {
+      background: var(--rose);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Controls Card */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 860px) {
+      .controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 540px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    select, input[type="text"], input[type="url"] {
+      width: 100%;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      min-height: 40px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+      color: #0b0e14;
+      box-shadow: 0 3px 12px rgba(234, 179, 8, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: var(--rose-border);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-3);
+      border-color: var(--text-muted);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      min-height: 30px;
+    }
+
+    /* Custom Show & Advanced Settings */
+    .custom-show-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .advanced-toggle {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 0;
+    }
+    .link-btn:hover {
+      color: var(--gold);
+    }
+
+    .advanced-box {
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       KPI STRIP (4 CARDS)
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+    .kpi-card.overall::before { background: linear-gradient(90deg, var(--gold), var(--emerald)); }
+    .kpi-card.ltd::before { background: var(--emerald); }
+    .kpi-card.tt::before { background: var(--cyan); }
+    .kpi-card.olt::before { background: var(--gold); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-price {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      min-height: 1.2em;
+    }
+
+    /* ==========================================================================
+       BADGES
+       ========================================================================== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-ltd {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border: 1px solid var(--emerald-border);
+    }
+    .badge-tt {
+      background: var(--cyan-soft);
+      color: #67e8f9;
+      border: 1px solid var(--cyan-border);
+    }
+    .badge-olt {
+      background: var(--gold-soft);
+      color: #fde047;
+      border: 1px solid var(--gold-border);
+    }
+    .badge-tie {
+      background: var(--purple-soft);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+    .badge-rv {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border: 1px solid var(--rose-border);
+    }
+    .badge-save {
+      background: var(--emerald-soft);
+      color: #34d399;
+      border: 1px solid var(--emerald-border);
+    }
+    .badge-see {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border: 1px solid var(--emerald-border);
+    }
+
+    /* ==========================================================================
+       TABS
+       ========================================================================== */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.18), rgba(16, 185, 129, 0.12));
+      color: #fff;
+      border-color: var(--gold-border);
+      box-shadow: 0 2px 10px rgba(234, 179, 8, 0.12);
+    }
+
+    .tab-count {
+      background: var(--bg-surface-3);
+      color: var(--text-primary);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       FILTER TOOLBARS & TABLES
+       ========================================================================== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar select, .toolbar input[type="text"] {
+      width: auto;
+      min-width: 150px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+    }
+
+    .checkbox-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-pill input {
+      accent-color: var(--gold);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(42, 52, 73, 0.6);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .price-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .price-win {
+      color: #6ee7b7;
+    }
+
+    .price-strike {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-left: 5px;
+      font-weight: 400;
+    }
+
+    .book-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .book-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .book-chip:hover {
+      text-decoration: none;
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+
+    /* Mobile Cards (shown below 760px) */
+    .mobile-cards {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .m-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+    }
+
+    .m-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .m-card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .m-price-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .m-price-box span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .m-price-box strong {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 760px) {
+      .table-wrap.responsive-hide {
+        display: none;
+      }
+      .mobile-cards {
+        display: flex;
+      }
+    }
+
+    /* ==========================================================================
+       TAB 3: INTERACTIVE VENUE SEAT MAP
+       ========================================================================== */
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .map-viewport {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: auto;
+      padding: 20px;
+      min-height: 460px;
+      max-height: 700px;
+      position: relative;
+    }
+
+    .map-canvas {
+      transform-origin: top center;
+      transition: transform 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 560px;
+    }
+
+    .stage-bar {
+      width: 72%;
+      max-width: 520px;
+      padding: 10px 20px;
+      margin-bottom: 26px;
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      font-size: 0.85rem;
+      color: #0b0e14;
+      background: linear-gradient(180deg, #fde047 0%, #ca8a04 100%);
+      border-radius: 6px 6px 50% 50% / 6px 6px 26px 26px;
+      box-shadow: 0 8px 28px rgba(234, 179, 8, 0.35);
+    }
+
+    .seat-section {
+      width: 100%;
+      margin-bottom: 24px;
+      padding: 14px;
+      background: rgba(19, 24, 35, 0.7);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .seat-section-title {
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .row-label {
+      width: 28px;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      text-align: right;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .seat-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px 5px 3px 3px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #0b0e14;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s, box-shadow 0.12s;
+      user-select: none;
+    }
+
+    .seat-dot:hover {
+      transform: scale(1.28);
+      z-index: 5;
+      box-shadow: 0 0 0 2px #fff;
+    }
+
+    .seat-dot.selected {
+      transform: scale(1.32);
+      z-index: 6;
+      box-shadow: 0 0 0 2px #fff, 0 0 12px var(--gold);
+    }
+
+    .seat-dot.band-1 { background: #10b981; color: #052e16; }
+    .seat-dot.band-2 { background: #38bdf8; color: #082f49; }
+    .seat-dot.band-3 { background: #facc15; color: #422006; }
+    .seat-dot.band-4 { background: #fb923c; color: #431407; }
+    .seat-dot.band-5 { background: #f472b6; color: #500724; }
+
+    .seat-dot.top20 {
+      box-shadow: 0 0 0 2px #eab308;
+    }
+
+    .seat-dot.rv::after {
+      content: "!";
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--rose);
+      color: #fff;
+      font-size: 8px;
+      line-height: 10px;
+      text-align: center;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Seat Inspector */
+    .inspector {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .inspector h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .inspector-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .inspector-price {
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--emerald);
+      margin-bottom: 12px;
+    }
+
+    .inspector-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* Floating Tooltip */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: rgba(11, 14, 20, 0.96);
+      border: 1px solid var(--gold-border);
+      color: var(--text-primary);
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      max-width: 240px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10000;
+      background: var(--bg-surface-3);
+      border: 1px solid var(--emerald-border);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎭</div>
+        <div>
+          <h1>West End Ticket Finder &amp; 3-Way Comparator</h1>
+          <p>Live seat-by-seat &amp; daily price comparison across London Theatre Direct, TodayTix &amp; Official London Theatre</p>
+        </div>
+      </div>
+      <div class="provider-pills" id="providerStatusPills">
+        <div class="status-pill" id="pill-ltd"><span class="status-dot"></span><span>LTD: Idle</span></div>
+        <div class="status-pill" id="pill-tt"><span class="status-dot"></span><span>TodayTix: Idle</span></div>
+        <div class="status-pill" id="pill-olt"><span class="status-dot"></span><span>OLT: Idle</span></div>
+      </div>
+    </header>
+
+    <!-- CONTROLS PANEL -->
+    <section class="panel">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="showSelect">West End Show</label>
+          <select id="showSelect"></select>
+        </div>
+        <div class="field">
+          <label for="ltdCountSelect">LTD Dates to Scan</label>
+          <select id="ltdCountSelect">
+            <option value="5">Next 5 performances</option>
+            <option value="10" selected>Next 10 performances</option>
+            <option value="15">Next 15 performances</option>
+            <option value="20">Next 20 performances</option>
+            <option value="30">All 30 performances</option>
+          </select>
+        </div>
+        <button id="scanBtn" class="btn btn-primary" type="button">🔍 Scan Live Prices</button>
+        <button id="stopBtn" class="btn btn-danger hidden" type="button">⏹ Stop Scan</button>
+      </div>
+
+      <!-- Custom Show Inputs -->
+      <div id="customShowBox" class="custom-show-grid hidden">
+        <div class="field">
+          <label for="customLtdPath">LTD Show Path (or blank if using IDs)</label>
+          <input id="customLtdPath" type="text" placeholder="e.g. musical/wicked-tickets" />
+        </div>
+        <div class="field">
+          <label for="customManualIds">Manual LTD Perf IDs (comma-separated)</label>
+          <input id="customManualIds" type="text" placeholder="e.g. 754968,754969" />
+        </div>
+        <div class="field">
+          <label for="customTtId">TodayTix Event ID</label>
+          <input id="customTtId" type="text" placeholder="e.g. 313" />
+        </div>
+        <div class="field">
+          <label for="customOltSlug">OLT Show Slug</label>
+          <input id="customOltSlug" type="text" placeholder="e.g. wicked-73606" />
+        </div>
+        <div class="field">
+          <label for="customVenue">Venue Name</label>
+          <input id="customVenue" type="text" placeholder="e.g. Apollo Victoria Theatre" />
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced / API Settings -->
+      <div class="advanced-toggle">
+        <button id="toggleAdvancedBtn" class="link-btn" type="button">⚙️ Advanced / API Settings ▾</button>
+        <span id="venueDisplay" style="font-size:0.8rem;color:var(--text-secondary);"></span>
+      </div>
+      <div id="advancedBox" class="advanced-box hidden">
+        <div class="field">
+          <label for="apiBaseInput">Cloudflare Worker Base URL</label>
+          <input id="apiBaseInput" type="url" value="https://cheapflightfinder.app/api/seats" />
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-meta">
+          <span id="progressText">Initializing scan...</span>
+          <span id="progressPct" style="font-family:var(--font-mono);">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="kpi-card overall">
+        <div class="kpi-label">
+          <span>Best Site Win Rate</span>
+          <span id="kpiOverallBadge"></span>
+        </div>
+        <div class="kpi-price" id="kpiOverallPrice">—</div>
+        <div class="kpi-sub" id="kpiOverallSub">Waiting for scan...</div>
+      </div>
+      <div class="kpi-card ltd">
+        <div class="kpi-label"><span>LTD Cheapest Seat</span><span class="badge badge-ltd">LTD</span></div>
+        <div class="kpi-price" id="kpiLtdPrice">—</div>
+        <div class="kpi-sub" id="kpiLtdSub">No seats scanned yet</div>
+      </div>
+      <div class="kpi-card tt">
+        <div class="kpi-label"><span>TodayTix Lowest</span><span class="badge badge-tt">TT</span></div>
+        <div class="kpi-price" id="kpiTtPrice">—</div>
+        <div class="kpi-sub" id="kpiTtSub">Waiting for scan...</div>
+      </div>
+      <div class="kpi-card olt">
+        <div class="kpi-label"><span>Official London Theatre</span><span class="badge badge-olt">OLT</span></div>
+        <div class="kpi-price" id="kpiOltPrice">—</div>
+        <div class="kpi-sub" id="kpiOltSub">Waiting for scan...</div>
+      </div>
+    </section>
+
+    <!-- TABS BAR -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="compare" role="tab" aria-selected="true">
+        ⚖️ 3-Way Price Comparison <span class="tab-count" id="countCompare">0</span>
+      </button>
+      <button class="tab-btn" data-tab="seats" role="tab" aria-selected="false">
+        🎟️ Top 20 Cheapest Seats (LTD) <span class="tab-count" id="countSeats">0</span>
+      </button>
+      <button class="tab-btn" data-tab="map" role="tab" aria-selected="false">
+        🗺️ Interactive Venue Seat Map (LTD) <span class="tab-count" id="countMap">0</span>
+      </button>
+      <button class="tab-btn" data-tab="offers" role="tab" aria-selected="false">
+        🔍 Hidden Offers (seat-verified) <span class="tab-count" id="countOffers">0</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: 3-WAY PRICE COMPARISON -->
+    <section id="tab-compare" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="onlyAllThreeToggle" />
+            <span>Only Dates Scanned on All 3 Sites</span>
+          </label>
+          <select id="compareSlotFilter">
+            <option value="all">All Slots</option>
+            <option value="matinee">Matinee (before 17:00)</option>
+            <option value="evening">Evening (17:00+)</option>
+          </select>
+          <select id="compareMonthFilter">
+            <option value="all">All Months</option>
+          </select>
+          <select id="compareSort">
+            <option value="date-asc">Sort: Date &amp; Slot (Soonest)</option>
+            <option value="cheapest-asc">Sort: Cheapest Overall</option>
+            <option value="savings-desc">Sort: Biggest Savings</option>
+          </select>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);" id="compareSummary"></div>
+      </div>
+
+      <div class="table-wrap responsive-hide">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; Slot</th>
+              <th>LTD Min (£)</th>
+              <th>TodayTix Min (£)</th>
+              <th>OLT Daily Min (£)</th>
+              <th>Cheapest Site</th>
+              <th>You Save</th>
+              <th>Quick Book (Exact Slot)</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+      <div class="mobile-cards" id="compareMobileCards"></div>
+    </section>
+
+    <!-- TAB 2: TOP 20 CHEAPEST SEATS (LTD) -->
+    <section id="tab-seats" class="panel hidden">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="text" id="seatSearch" placeholder="Search section, row, seat..." />
+          <select id="seatDateFilter">
+            <option value="all">All Scanned Dates</option>
+          </select>
+          <select id="seatSectionFilter">
+            <option value="all">All Sections</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="hideRvToggle" />
+            <span>Hide Restricted View</span>
+          </label>
+          <select id="seatSort">
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="savings-desc">Savings: Biggest</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <button id="copyTop20Btn" class="btn btn-secondary btn-sm" type="button">📋 Copy Top 20</button>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">⬇️ Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap responsive-hide">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Date / Time</th>
+              <th>Section</th>
+              <th>Seat</th>
+              <th>Price (£)</th>
+              <th>View</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="seatsTableBody"></tbody>
+        </table>
+      </div>
+      <div class="mobile-cards" id="seatsMobileCards"></div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE VENUE SEAT MAP (LTD) -->
+    <section id="tab-map" class="panel hidden">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="mapPerfSelect" style="font-size:0.8rem;color:var(--text-secondary);font-weight:600;">Performance:</label>
+          <select id="mapPerfSelect"></select>
+        </div>
+        <div class="toolbar-group">
+          <button id="zoomOutBtn" class="btn btn-secondary btn-sm" type="button">➖ Zoom Out</button>
+          <button id="zoomResetBtn" class="btn btn-secondary btn-sm" type="button">Reset Fit</button>
+          <button id="zoomInBtn" class="btn btn-secondary btn-sm" type="button">➕ Zoom In</button>
+        </div>
+      </div>
+
+      <div class="legend" id="mapLegend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Cheapest Band</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Budget</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#facc15;"></span>Mid</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#fb923c;"></span>Premium</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f472b6;"></span>Top Price</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:transparent;border:2px solid #eab308;"></span>Top 20 Deal</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;border-radius:50%;"></span>Restricted View (!)</span>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-viewport" id="mapViewport">
+          <div class="map-canvas" id="mapCanvas">
+            <div class="empty-state">Scan a show to load the interactive LTD venue seat map.</div>
+          </div>
+        </div>
+        <aside class="inspector" id="seatInspector">
+          <h3>Seat Inspector</h3>
+          <p class="inspector-meta">Click any seat on the map to inspect its price, view restrictions, and photo links.</p>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Tooltip & Toast -->
+  <div id="seatTooltip" class="tooltip hidden"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- TAB 4: HIDDEN OFFERS (SEAT-VERIFIED) -->
+  <section id="tab-offers" class="panel hidden">
+    <style>
+      .offers-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; }
+      .offers-head h2 { font-size:1.1rem; }
+      .offers-sub { color: var(--text-secondary); font-size:.85rem; max-width:840px; margin-top:6px; }
+      .offers-stamp { color: var(--text-muted); font-size:.76rem; margin-top:8px; font-family: var(--font-mono); }
+      .offers-toggle { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--text-secondary); font-size:.85rem; cursor:pointer; user-select:none; }
+      .offer-site { margin-top:20px; }
+      .offer-site-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+      .offer-site-head h3 { font-size:1.02rem; }
+      .offer-subhead { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-secondary); margin:12px 0 8px; }
+      .offer-signals { list-style:none; margin:0 0 12px; padding:10px 12px; background: var(--bg-surface-2); border:1px solid var(--border); border-radius: var(--radius-sm); }
+      .offer-signals li { font-size:.84rem; color: var(--text-secondary); padding:3px 0; }
+      .offer-signals li b { color: var(--text-primary); font-weight:600; }
+      .seat-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:8px; background:var(--bg-surface-2); }
+      .seat-row.dim { opacity:.45; }
+      .seat-row .nm { font-weight:700; color:var(--text-primary); }
+      .seat-row a.bk { color: var(--emerald); font-weight:700; margin-left:auto; text-decoration:none; }
+      .seat-row a.bk:hover { text-decoration:underline; }
+      .offers-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px; }
+      .offer-card { background: var(--bg-surface-2); border:1px solid var(--border); border-radius: var(--radius-md); padding:13px 14px; }
+      .offer-card .path { font-family:var(--font-mono); font-size:.74rem; color:var(--text-muted); word-break:break-all; }
+      .offer-card h4 { font-size:.93rem; margin:4px 0 8px; }
+      .offer-card h4 a { color: var(--gold); }
+      .offer-prices { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+      .price-chip { background: var(--emerald-soft); border:1px solid var(--emerald-border); color:#6ee7b7; border-radius:999px; padding:2px 9px; font-size:.76rem; font-weight:700; font-family:var(--font-mono); }
+      .marker-chip { background: var(--bg-surface-3); border:1px solid var(--border); color: var(--text-secondary); border-radius:999px; padding:2px 9px; font-size:.72rem; }
+      .offer-meta { font-size:.74rem; color: var(--text-muted); margin-top:8px; }
+      .offers-empty { padding:26px; text-align:center; color:var(--text-secondary); background:var(--bg-surface-2); border:1px dashed var(--border-strong); border-radius:var(--radius-md); }
+      .offers-empty code { color: var(--gold); font-family:var(--font-mono); }
+      body.only-seats .offer-pages { display:none; }
+    </style>
+    <div class="offers-head">
+      <div>
+        <h2>🔍 Hidden Offers — Verified Live Seats &amp; Listings</h2>
+        <p class="offers-sub">For every offer/campaign page discovered (robots.txt, sitemaps, path probing), the scanner now cross-checks <b>live availability</b>: LTD offers are verified against real seat maps (price · seat · count · deep link to the bookable performance); TodayTix &amp; OLT are verified against current listings and from-prices. Stale marketing pages with nothing bookable are filtered out by default.</p>
+        <div class="offers-stamp" id="offersStamp">No snapshot loaded.</div>
+        <label class="offers-toggle"><input type="checkbox" id="onlySeatsToggle" checked /> 🪑 Only show offers with live seats / listings</label>
+        <label class="offers-toggle" style="margin-left:10px">💷 Max £ <input id="offersMaxPrice" type="number" min="0" step="0.01" placeholder="e.g. 5" style="width:70px;padding:2px 6px" /> <button type="button" class="btn btn-secondary btn-sm" id="offersUnder5" title="Show only rows priced £5 or less">≤ £5</button></label>
+      </div>
+      <button class="btn btn-secondary" id="offersRefresh">↻ Try live refresh (API)</button>
+    </div>
+    <div id="offersGrid"></div>
+  </section>
+
+  <script src="offers_data.js"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ========================================================================
+         SHOW PRESETS
+         ======================================================================== */
+      const SHOW_PRESETS = [
+        {
+          id: "wicked",
+          name: "Wicked",
+          ltdPath: "musical/wicked-tickets",
+          ttId: "313",
+          oltSlug: "wicked-73606",
+          venue: "Apollo Victoria Theatre",
+          seatplanSlug: "apollo-victoria-theatre",
+        },
+        {
+          id: "lion-king",
+          name: "The Lion King",
+          ltdPath: "musical/the-lion-king-tickets",
+          ttId: "302",
+          oltSlug: "disneys-the-lion-king-92712",
+          venue: "Lyceum Theatre",
+          seatplanSlug: "lyceum-theatre",
+        },
+        {
+          id: "hamilton",
+          name: "Hamilton",
+          ltdPath: "musical/hamilton-tickets",
+          ttId: "20561",
+          oltSlug: "hamilton-tickets-366811",
+          venue: "Victoria Palace Theatre",
+          seatplanSlug: "victoria-palace-theatre",
+        },
+        {
+          id: "les-mis",
+          name: "Les Misérables",
+          ltdPath: "musical/les-miserables-tickets",
+          ttId: "300",
+          oltSlug: "les-miserables-76782",
+          venue: "Sondheim Theatre",
+          seatplanSlug: "sondheim-theatre",
+        },
+        {
+          id: "phantom",
+          name: "The Phantom of the Opera",
+          ltdPath: "musical/the-phantom-of-the-opera-tickets",
+          ttId: "308",
+          oltSlug: "the-phantom-of-the-opera-98504",
+          venue: "His Majesty's Theatre",
+          seatplanSlug: "his-majestys-theatre",
+        },
+        {
+          id: "mamma-mia",
+          name: "Mamma Mia!",
+          ltdPath: "musical/mamma-mia-tickets",
+          ttId: "304",
+          oltSlug: "mamma-mia-148257",
+          venue: "Novello Theatre",
+          seatplanSlug: "novello-theatre",
+        },
+        {
+          id: "matilda",
+          name: "Matilda The Musical",
+          ltdPath: "musical/matilda-the-musical-tickets",
+          ttId: "305",
+          oltSlug: "matilda-the-musical-116048",
+          venue: "Cambridge Theatre",
+          seatplanSlug: "cambridge-theatre",
+        },
+        {
+          id: "six",
+          name: "SIX The Musical",
+          ltdPath: "musical/six-the-musical-tickets",
+          ttId: "18456",
+          oltSlug: "six-vaudeville-theatre-111428236",
+          venue: "Vaudeville Theatre",
+          seatplanSlug: "vaudeville-theatre",
+        },
+        {
+          id: "bttf",
+          name: "Back to the Future",
+          ltdPath: "musical/back-to-the-future-the-musical-tickets",
+          ttId: "21015",
+          oltSlug: "back-to-the-future-the-musical-111424290",
+          venue: "Adelphi Theatre",
+          seatplanSlug: "adelphi-theatre",
+        },
+        {
+          id: "book-of-mormon",
+          name: "The Book of Mormon",
+          ltdPath: "musical/the-book-of-mormon-tickets",
+          ttId: "309",
+          oltSlug: "the-book-of-mormon-157833",
+          venue: "Prince of Wales Theatre",
+          seatplanSlug: "prince-of-wales-theatre",
+        },
+        {
+          id: "custom",
+          name: "Custom Show...",
+          ltdPath: "",
+          ttId: "",
+          oltSlug: "",
+          venue: "",
+          seatplanSlug: "",
+        },
+      ];
+
+      /* ========================================================================
+         APPLICATION STATE
+         ======================================================================== */
+      const state = {
+        scanning: false,
+        abortController: null,
+        stopRequested: false,
+        activeTab: "compare",
+        currentShow: SHOW_PRESETS[0],
+        ltdPerformances: [],
+        allLtdSeats: [],
+        ttOccurrences: [],
+        oltDates: [],
+        oltShowUrl: "",
+        selectedPerfId: null,
+        selectedSeatKey: null,
+        mapZoom: 1,
+      };
+
+      /* ========================================================================
+         DOM REFERENCES
+         ======================================================================== */
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        showSelect: $("showSelect"),
+        ltdCountSelect: $("ltdCountSelect"),
+        scanBtn: $("scanBtn"),
+        stopBtn: $("stopBtn"),
+        customShowBox: $("customShowBox"),
+        customLtdPath: $("customLtdPath"),
+        customManualIds: $("customManualIds"),
+        customTtId: $("customTtId"),
+        customOltSlug: $("customOltSlug"),
+        customVenue: $("customVenue"),
+        toggleAdvancedBtn: $("toggleAdvancedBtn"),
+        advancedBox: $("advancedBox"),
+        apiBaseInput: $("apiBaseInput"),
+        venueDisplay: $("venueDisplay"),
+        progressWrap: $("progressWrap"),
+        progressText: $("progressText"),
+        progressPct: $("progressPct"),
+        progressFill: $("progressFill"),
+        pillLtd: $("pill-ltd"),
+        pillTt: $("pill-tt"),
+        pillOlt: $("pill-olt"),
+        kpiOverallBadge: $("kpiOverallBadge"),
+        kpiOverallPrice: $("kpiOverallPrice"),
+        kpiOverallSub: $("kpiOverallSub"),
+        kpiLtdPrice: $("kpiLtdPrice"),
+        kpiLtdSub: $("kpiLtdSub"),
+        kpiTtPrice: $("kpiTtPrice"),
+        kpiTtSub: $("kpiTtSub"),
+        kpiOltPrice: $("kpiOltPrice"),
+        kpiOltSub: $("kpiOltSub"),
+        countCompare: $("countCompare"),
+        countSeats: $("countSeats"),
+        countMap: $("countMap"),
+        onlyAllThreeToggle: $("onlyAllThreeToggle"),
+        compareSlotFilter: $("compareSlotFilter"),
+        compareMonthFilter: $("compareMonthFilter"),
+        compareSort: $("compareSort"),
+        compareSummary: $("compareSummary"),
+        compareTableBody: $("compareTableBody"),
+        compareMobileCards: $("compareMobileCards"),
+        seatSearch: $("seatSearch"),
+        seatDateFilter: $("seatDateFilter"),
+        seatSectionFilter: $("seatSectionFilter"),
+        hideRvToggle: $("hideRvToggle"),
+        seatSort: $("seatSort"),
+        copyTop20Btn: $("copyTop20Btn"),
+        exportCsvBtn: $("exportCsvBtn"),
+        seatsTableBody: $("seatsTableBody"),
+        seatsMobileCards: $("seatsMobileCards"),
+        mapPerfSelect: $("mapPerfSelect"),
+        zoomOutBtn: $("zoomOutBtn"),
+        zoomResetBtn: $("zoomResetBtn"),
+        zoomInBtn: $("zoomInBtn"),
+        mapCanvas: $("mapCanvas"),
+        seatInspector: $("seatInspector"),
+        seatTooltip: $("seatTooltip"),
+        toast: $("toast"),
+      };
+
+      /* ========================================================================
+         UTILITY HELPERS
+         ======================================================================== */
+      function esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtGBP(val) {
+        if (val == null || Number.isNaN(Number(val))) return "—";
+        return "£" + Number(val).toFixed(2);
+      }
+
+      function toDateKey(isoOrStr) {
+        if (!isoOrStr) return "";
+        const s = String(isoOrStr);
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime()) && /T|Z|[+-]\d{2}:?\d{2}/.test(s)) {
+          return new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Europe/London",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(d);
+        }
+        const m = s.match(/(\d{4}-\d{2}-\d{2})/);
+        return m ? m[1] : "";
+      }
+
+      function toLondonSlot(isoOrStr) {
+        if (!isoOrStr) return "";
+        const s = String(isoOrStr);
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime()) && /T|Z|[+-]\d{2}:?\d{2}/.test(s)) {
+          return new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/London",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(d);
+        }
+        const m = s.match(/\b(\d{1,2}:\d{2})\b/);
+        return m ? m[1].padStart(5, "0") : "";
+      }
+
+      function slotToMinutes(slot) {
+        const m = String(slot || "").match(/^(\d{2}):(\d{2})$/);
+        if (!m) return -1;
+        return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      }
+
+      function classifySlot(slot) {
+        const mins = slotToMinutes(slot);
+        if (mins < 0) return "unknown";
+        return mins < 17 * 60 ? "matinee" : "evening";
+      }
+
+      function buildLtdBookingUrl(perfId, dateKey, show) {
+        const parts = (dateKey || "").split("-");
+        if (parts.length === 3 && perfId) {
+          return `https://www.londontheatredirect.com/booking/performance/${parts[1]}-${parts[0]}/${perfId}`;
+        }
+        return show && show.ltdPath
+          ? `https://www.londontheatredirect.com/${show.ltdPath}`
+          : "https://www.londontheatredirect.com/";
+      }
+
+      function buildTodayTixBookingUrl(eventId, occ) {
+        if (!eventId) return "https://www.todaytix.com/london";
+        if (!occ) return `https://www.todaytix.com/london/shows/${eventId}`;
+        const params = new URLSearchParams({
+          product_id: String(eventId),
+          content_product_id: String(eventId),
+          product_type: "show",
+          qt: "2",
+          showtime_id: String(occ.id || ""),
+          slot: occ.slot || "",
+          date: occ.dateKey || "",
+        });
+        return `https://www.todaytix.com/booking/seating-plan?${params.toString()}`;
+      }
+
+      function buildOltBookingUrl(baseUrl, dateKey) {
+        const base = baseUrl || "https://officiallondontheatre.com/";
+        if (!dateKey) return base;
+        const sep = base.includes("?") ? "&" : "?";
+        return `${base}${sep}date=${encodeURIComponent(dateKey)}#date=${encodeURIComponent(dateKey)}`;
+      }
+
+      function fmtDateNice(dateKey) {
+        if (!dateKey) return "Unknown Date";
+        const parts = dateKey.split("-").map(Number);
+        if (parts.length !== 3) return dateKey;
+        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        return d.toLocaleDateString("en-GB", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+      }
+
+      function fmtDateTimeNice(isoStr) {
+        if (!isoStr) return "Unknown";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return isoStr;
+        return d.toLocaleString("en-GB", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function fmtMonthLabel(ym) {
+        const [y, m] = ym.split("-").map(Number);
+        const d = new Date(Date.UTC(y, m - 1, 1));
+        return d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+      }
+
+      function sleep(ms, signal) {
+        return new Promise((resolve) => {
+          const t = setTimeout(resolve, ms);
+          if (signal) {
+            signal.addEventListener("abort", () => {
+              clearTimeout(t);
+              resolve();
+            }, { once: true });
+          }
+        });
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      function setPill(el, status, text) {
+        el.className = "status-pill " + status;
+        el.innerHTML = `<span class="status-dot"></span><span>${esc(text)}</span>`;
+      }
+
+      function getActiveShowConfig() {
+        const id = els.showSelect.value;
+        if (id === "custom") {
+          const venue = els.customVenue.value.trim() || "West End Theatre";
+          return {
+            id: "custom",
+            name: venue,
+            ltdPath: els.customLtdPath.value.trim(),
+            manualIds: els.customManualIds.value
+              .split(",")
+              .map((s) => s.trim())
+              .filter((s) => /^\d+$/.test(s)),
+            ttId: els.customTtId.value.trim(),
+            oltSlug: els.customOltSlug.value.trim(),
+            venue,
+            seatplanSlug: venue.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+          };
+        }
+        return SHOW_PRESETS.find((s) => s.id === id) || SHOW_PRESETS[0];
+      }
+
+      function getApiBase() {
+        return (els.apiBaseInput.value.trim() || "https://cheapflightfinder.app/api/seats").replace(/\/+$/, "");
+      }
+
+      function rowSortRank(row) {
+        const r = String(row || "").toUpperCase().trim();
+        if (!r) return 9999;
+        if (/^[A-Z]{2}$/.test(r)) {
+          if (r[0] === "Z") return 2000 + r.charCodeAt(1);
+          if (r[0] === r[1]) return 100 + r.charCodeAt(0);
+          return 1500 + r.charCodeAt(0) * 26 + r.charCodeAt(1);
+        }
+        if (/^[A-Z]$/.test(r)) {
+          return 500 + r.charCodeAt(0);
+        }
+        const num = parseInt(r, 10);
+        if (!Number.isNaN(num)) return 3000 + num;
+        return 4000;
+      }
+
+      function sectionSortRank(sec) {
+        const s = String(sec || "").toLowerCase();
+        if (s.includes("front stalls")) return 10;
+        if (s.includes("stalls") && !s.includes("rear")) return 20;
+        if (s.includes("rear stalls")) return 30;
+        if (s.includes("royal circle") || s.includes("dress circle")) return 40;
+        if (s.includes("grand circle") || s.includes("circle")) return 50;
+        if (s.includes("upper circle") || s.includes("balcony") || s.includes("gallery")) return 60;
+        if (s.includes("box")) return 70;
+        return 55;
+      }
+
+      /* ========================================================================
+         SCANNING ORCHESTRATION (LTD + TODAYTIX + OLT)
+         ======================================================================== */
+      async function startScan() {
+        if (state.scanning) return;
+
+        const show = getActiveShowConfig();
+        const apiBase = getApiBase();
+        const ltdLimit = parseInt(els.ltdCountSelect.value, 10) || 10;
+
+        state.currentShow = show;
+        state.scanning = true;
+        state.stopRequested = false;
+        state.abortController = new AbortController();
+        state.ltdPerformances = [];
+        state.allLtdSeats = [];
+        state.ttOccurrences = [];
+        state.oltDates = [];
+        state.oltShowUrl = show.oltSlug ? `https://officiallondontheatre.com/show/${show.oltSlug}/` : "";
+        state.selectedPerfId = null;
+        state.selectedSeatKey = null;
+
+        els.scanBtn.disabled = true;
+        els.stopBtn.classList.remove("hidden");
+        els.progressWrap.classList.remove("hidden");
+        updateProgress(5, `Starting 3-way scan for ${show.name}...`);
+
+        setPill(els.pillLtd, "loading", "LTD: Discovering...");
+        setPill(els.pillTt, show.ttId ? "loading" : "", show.ttId ? "TodayTix: Loading..." : "TodayTix: N/A");
+        setPill(els.pillOlt, show.oltSlug ? "loading" : "", show.oltSlug ? "OLT: Loading..." : "OLT: N/A");
+
+        renderAll();
+
+        const signal = state.abortController.signal;
+
+        // 1. Fire TodayTix and OLT in parallel immediately
+        const ttPromise = (async () => {
+          if (!show.ttId) return;
+          try {
+            const res = await fetch(`${apiBase}?todaytix=${encodeURIComponent(show.ttId)}`, { signal });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            state.ttOccurrences = (data.occurrences || [])
+              .map((o) => ({
+                ...o,
+                dateKey: toDateKey(o.startsAt),
+                slot: toLondonSlot(o.startsAt),
+                priceGBP: o.priceGBP != null ? Number(o.priceGBP) : null,
+              }))
+              .filter((o) => o.dateKey && o.priceGBP != null && Number.isFinite(o.priceGBP) && o.priceGBP > 0);
+            setPill(els.pillTt, "ok", `TodayTix: ${state.ttOccurrences.length} slots`);
+          } catch (err) {
+            if (err.name !== "AbortError") {
+              setPill(els.pillTt, "error", "TodayTix: Error");
+            }
+          }
+          renderAll();
+        })();
+
+        const oltPromise = (async () => {
+          if (!show.oltSlug) return;
+          try {
+            const res = await fetch(`${apiBase}?olt=${encodeURIComponent(show.oltSlug)}`, { signal });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            state.oltShowUrl = data.showUrl || state.oltShowUrl;
+            state.oltDates = (data.dates || [])
+              .map((d) => ({ date: d.date, priceGBP: Number(d.priceGBP) }))
+              .filter((d) => d.date && Number.isFinite(d.priceGBP) && d.priceGBP > 0);
+            setPill(els.pillOlt, "ok", `OLT: ${state.oltDates.length} dates`);
+          } catch (err) {
+            if (err.name !== "AbortError") {
+              setPill(els.pillOlt, "error", "OLT: Error");
+            }
+          }
+          renderAll();
+        })();
+
+        // 2. Discover & scan LTD performances with polite 300ms stagger
+        const ltdPromise = (async () => {
+          try {
+            let perfIds = [];
+            if (show.manualIds && show.manualIds.length > 0) {
+              perfIds = show.manualIds.slice(0, ltdLimit);
+            } else if (show.ltdPath) {
+              const discRes = await fetch(`${apiBase}?show=${encodeURIComponent(show.ltdPath)}`, { signal });
+              if (!discRes.ok) throw new Error(`HTTP ${discRes.status}`);
+              const discData = await discRes.json();
+              if (discData.error) throw new Error(discData.error);
+              perfIds = (discData.performanceIds || []).slice(0, ltdLimit);
+            } else {
+              setPill(els.pillLtd, "", "LTD: N/A");
+              return;
+            }
+
+            if (perfIds.length === 0) {
+              setPill(els.pillLtd, "error", "LTD: 0 dates found");
+              return;
+            }
+
+            for (let i = 0; i < perfIds.length; i++) {
+              if (state.stopRequested || signal.aborted) break;
+              const pid = perfIds[i];
+              const pct = Math.round(((i + 1) / perfIds.length) * 90) + 10;
+              updateProgress(pct, `Scanning LTD performance ${i + 1} of ${perfIds.length} (#${pid})...`);
+              setPill(els.pillLtd, "loading", `LTD: ${i}/${perfIds.length}`);
+
+              try {
+                const pRes = await fetch(`${apiBase}?p=${encodeURIComponent(pid)}`, { signal });
+                if (pRes.ok) {
+                  const pData = await pRes.json();
+                  const seats = Array.isArray(pData.seats) ? pData.seats : [];
+                  const dateKey = toDateKey(pData.performanceDate);
+                  const slot = toLondonSlot(pData.performanceDate);
+                  if (seats.length > 0) {
+                    const perfObj = {
+                      performanceId: pData.performanceId || pid,
+                      performanceDate: pData.performanceDate || "",
+                      dateKey,
+                      slot,
+                      seats,
+                    };
+                    state.ltdPerformances.push(perfObj);
+                    for (const s of seats) {
+                      const sp = Number(s.SP);
+                      const fp = Number(s.FP || s.SP);
+                      if (!Number.isFinite(sp) || sp <= 0) continue;
+                      state.allLtdSeats.push({
+                        key: `${perfObj.performanceId}-${s.A}-${s.S}`,
+                        performanceId: perfObj.performanceId,
+                        performanceDate: perfObj.performanceDate,
+                        dateKey,
+                        slot,
+                        section: s.A || "General",
+                        seat: s.S || `${s.R || ""}${s.N || ""}`,
+                        row: s.R || "",
+                        num: s.N || "",
+                        price: sp,
+                        facePrice: Number.isFinite(fp) ? fp : sp,
+                        savings: Math.max(0, (Number.isFinite(fp) ? fp : sp) - sp),
+                        rv: Boolean(s.RV),
+                      });
+                    }
+                    if (!state.selectedPerfId) {
+                      state.selectedPerfId = perfObj.performanceId;
+                    }
+                    renderAll();
+                  }
+                }
+              } catch (innerErr) {
+                if (innerErr.name === "AbortError") break;
+              }
+
+              if (i < perfIds.length - 1 && !state.stopRequested) {
+                await sleep(300, signal);
+              }
+            }
+
+            setPill(
+              els.pillLtd,
+              state.ltdPerformances.length > 0 ? "ok" : "error",
+              `LTD: ${state.ltdPerformances.length} dates`
+            );
+          } catch (err) {
+            if (err.name !== "AbortError") {
+              setPill(els.pillLtd, "error", "LTD: Error");
+            }
+          }
+        })();
+
+        await Promise.all([ttPromise, oltPromise, ltdPromise]);
+
+        state.scanning = false;
+        els.scanBtn.disabled = false;
+        els.stopBtn.classList.add("hidden");
+        updateProgress(
+          100,
+          state.stopRequested
+            ? `Scan stopped. Showing ${state.ltdPerformances.length} LTD dates, ${state.ttOccurrences.length} TodayTix & ${state.oltDates.length} OLT dates.`
+            : `Scan complete for ${show.name}.`
+        );
+        renderAll();
+      }
+
+      function stopScan() {
+        if (!state.scanning) return;
+        state.stopRequested = true;
+        if (state.abortController) state.abortController.abort();
+        showToast("Scan stopped — keeping all fetched results.");
+      }
+
+      function updateProgress(pct, text) {
+        els.progressFill.style.width = Math.min(100, Math.max(0, pct)) + "%";
+        els.progressPct.textContent = Math.min(100, Math.max(0, pct)) + "%";
+        els.progressText.textContent = text;
+      }
+
+      /* ========================================================================
+         DATA AGGREGATION & RENDERING
+         ======================================================================== */
+      function buildComparisonRows() {
+        const oltByDate = new Map();
+        for (const d of state.oltDates) {
+          if (!d.date || !Number.isFinite(d.priceGBP) || d.priceGBP <= 0) continue;
+          const cur = oltByDate.get(d.date);
+          if (cur == null || d.priceGBP < cur) oltByDate.set(d.date, d.priceGBP);
+        }
+
+        const byKey = new Map();
+        const ensure = (dateKey, slot) => {
+          const k = `${dateKey}|${slot || ""}`;
+          if (!byKey.has(k)) {
+            byKey.set(k, {
+              key: k,
+              dateKey,
+              slot: slot || "",
+              slotKind: classifySlot(slot),
+              ltdMin: null,
+              ltdPerfId: null,
+              ttMin: null,
+              ttOcc: null,
+              ttMatchMode: "",
+              oltMin: oltByDate.get(dateKey) ?? null,
+            });
+          }
+          return byKey.get(k);
+        };
+
+        for (const s of state.allLtdSeats) {
+          if (!s.dateKey) continue;
+          const row = ensure(s.dateKey, s.slot);
+          if (row.ltdMin == null || s.price < row.ltdMin) {
+            row.ltdMin = s.price;
+            row.ltdPerfId = s.performanceId;
+          }
+        }
+
+        const unusedTt = [];
+        for (const o of state.ttOccurrences) {
+          const exactKey = `${o.dateKey}|${o.slot || ""}`;
+          if (byKey.has(exactKey)) {
+            const row = byKey.get(exactKey);
+            if (row.ttMin == null || o.priceGBP < row.ttMin) {
+              row.ttMin = o.priceGBP;
+              row.ttOcc = o;
+              row.ttMatchMode = "exact";
+            }
+          } else {
+            unusedTt.push(o);
+          }
+        }
+
+        for (const o of unusedTt) {
+          const oMins = slotToMinutes(o.slot);
+          let bestRow = null;
+          let bestDiff = 16;
+          if (oMins >= 0) {
+            for (const row of byKey.values()) {
+              if (row.dateKey !== o.dateKey) continue;
+              const rMins = slotToMinutes(row.slot);
+              if (rMins < 0) continue;
+              const diff = Math.abs(rMins - oMins);
+              if (diff <= 15 && diff < bestDiff) {
+                bestDiff = diff;
+                bestRow = row;
+              }
+            }
+          }
+          if (bestRow) {
+            if (bestRow.ttMin == null || o.priceGBP < bestRow.ttMin) {
+              bestRow.ttMin = o.priceGBP;
+              bestRow.ttOcc = o;
+              bestRow.ttMatchMode = `±${bestDiff}m`;
+            }
+          } else {
+            const row = ensure(o.dateKey, o.slot);
+            if (row.ttMin == null || o.priceGBP < row.ttMin) {
+              row.ttMin = o.priceGBP;
+              row.ttOcc = o;
+              row.ttMatchMode = "exact";
+            }
+          }
+        }
+
+        const rows = [];
+        for (const r of byKey.values()) {
+          const prices = [];
+          if (r.ltdMin != null) prices.push({ site: "LTD", price: r.ltdMin });
+          if (r.ttMin != null) prices.push({ site: "TodayTix", price: r.ttMin });
+          if (r.oltMin != null) prices.push({ site: "OLT", price: r.oltMin });
+          if (prices.length === 0) continue;
+
+          prices.sort((a, b) => a.price - b.price);
+          const minPrice = prices[0].price;
+          const nextBest = prices.length > 1 ? prices[1].price : minPrice;
+          const winners = prices.filter((p) => Math.abs(p.price - minPrice) < 0.005).map((p) => p.site);
+
+          rows.push({
+            ...r,
+            siteCount: prices.length,
+            minPrice,
+            savings: prices.length >= 2 ? nextBest - minPrice : 0,
+            winner: winners.length > 1 ? "Tie" : winners[0],
+            winners,
+          });
+        }
+
+        return rows;
+      }
+
+      function renderAll() {
+        const compRows = buildComparisonRows();
+        renderKPIs(compRows);
+        renderCompareTab(compRows);
+        renderSeatsTab();
+        renderMapTab();
+      }
+
+      /* --- KPIs --- */
+      function renderKPIs(compRows) {
+        // 1. LTD Cheapest Seat
+        let ltdBest = null;
+        for (const s of state.allLtdSeats) {
+          if (!ltdBest || s.price < ltdBest.price) ltdBest = s;
+        }
+        if (ltdBest) {
+          els.kpiLtdPrice.textContent = fmtGBP(ltdBest.price);
+          els.kpiLtdSub.textContent = `${ltdBest.section} ${ltdBest.seat} • ${fmtDateNice(ltdBest.dateKey)}${ltdBest.slot ? " " + ltdBest.slot : ""}`;
+        } else {
+          els.kpiLtdPrice.textContent = "—";
+          els.kpiLtdSub.textContent = state.scanning ? "Scanning seats..." : "No LTD seats loaded";
+        }
+
+        // 2. TodayTix Lowest Price
+        let ttBest = null;
+        for (const o of state.ttOccurrences) {
+          if (!ttBest || o.priceGBP < ttBest.priceGBP) ttBest = o;
+        }
+        if (ttBest) {
+          els.kpiTtPrice.textContent = fmtGBP(ttBest.priceGBP);
+          els.kpiTtSub.textContent = `${fmtDateNice(ttBest.dateKey)}${ttBest.slot ? " " + ttBest.slot : ""} • ${state.ttOccurrences.length} slots`;
+        } else {
+          els.kpiTtPrice.textContent = "—";
+          els.kpiTtSub.textContent = state.scanning ? "Loading TodayTix..." : "No TodayTix slots";
+        }
+
+        // 3. Official London Theatre (OLT) Lowest Daily Min Price
+        let oltBest = null;
+        for (const d of state.oltDates) {
+          if (!oltBest || d.priceGBP < oltBest.priceGBP) oltBest = d;
+        }
+        if (oltBest) {
+          els.kpiOltPrice.textContent = fmtGBP(oltBest.priceGBP);
+          els.kpiOltSub.textContent = `From ${fmtDateNice(oltBest.date)} • ${state.oltDates.length} calendar dates`;
+        } else {
+          els.kpiOltPrice.textContent = "—";
+          els.kpiOltSub.textContent = state.scanning ? "Loading OLT..." : "No OLT calendar dates";
+        }
+
+        // 4. Best Site Win Rate (across compared slots)
+        const wins = { LTD: 0, TodayTix: 0, OLT: 0 };
+        let counted = 0;
+        for (const r of compRows) {
+          if (r.siteCount < 2) continue;
+          counted++;
+          for (const w of r.winners) {
+            if (wins[w] != null) wins[w]++;
+          }
+        }
+        const entries = Object.entries(wins).sort((a, b) => b[1] - a[1]);
+        if (counted > 0 && entries[0][1] > 0) {
+          const [topSite, topCount] = entries[0];
+          const pct = Math.round((topCount / counted) * 100);
+          const cls = topSite === "LTD" ? "badge-ltd" : topSite === "TodayTix" ? "badge-tt" : "badge-olt";
+          els.kpiOverallPrice.textContent = `${pct}%`;
+          els.kpiOverallBadge.innerHTML = `<span class="badge ${cls}">${esc(topSite)}</span>`;
+          els.kpiOverallSub.textContent = `Won ${topCount} of ${counted} compared slots`;
+        } else {
+          els.kpiOverallPrice.textContent = "—";
+          els.kpiOverallBadge.innerHTML = "";
+          els.kpiOverallSub.textContent = "Waiting for multi-site overlap...";
+        }
+      }
+
+      /* --- TAB 1: 3-WAY COMPARISON --- */
+      function renderCompareTab(allRows) {
+        const prevMonth = els.compareMonthFilter.value;
+        const months = Array.from(new Set(allRows.map((r) => r.dateKey.slice(0, 7)))).sort();
+        els.compareMonthFilter.innerHTML =
+          `<option value="all">All Months (${months.length})</option>` +
+          months.map((m) => `<option value="${esc(m)}">${esc(fmtMonthLabel(m))}</option>`).join("");
+        if (months.includes(prevMonth)) els.compareMonthFilter.value = prevMonth;
+
+        const onlyAll3 = els.onlyAllThreeToggle.checked;
+        const slotFilter = els.compareSlotFilter.value;
+        const monthVal = els.compareMonthFilter.value;
+        const sortVal = els.compareSort.value;
+
+        let filtered = allRows.filter((r) => {
+          if (onlyAll3 && r.siteCount < 3) return false;
+          if (slotFilter !== "all" && r.slotKind !== slotFilter) return false;
+          if (monthVal !== "all" && !r.dateKey.startsWith(monthVal)) return false;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortVal === "cheapest-asc") return a.minPrice - b.minPrice || a.key.localeCompare(b.key);
+          if (sortVal === "savings-desc") return b.savings - a.savings || a.key.localeCompare(b.key);
+          return a.dateKey.localeCompare(b.dateKey) || slotToMinutes(a.slot) - slotToMinutes(b.slot);
+        });
+
+        els.countCompare.textContent = filtered.length;
+        els.compareSummary.textContent = `Showing ${filtered.length} of ${allRows.length} date+slot rows`;
+
+        const show = state.currentShow;
+
+        if (filtered.length === 0) {
+          const msg = state.scanning
+            ? "Scanning live prices across all 3 sites..."
+            : "No date+slot rows match your current filter.";
+          els.compareTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">${esc(msg)}</td></tr>`;
+          els.compareMobileCards.innerHTML = `<div class="empty-state">${esc(msg)}</div>`;
+          return;
+        }
+
+        const winnerBadge = (r) => {
+          if (r.winner === "LTD") return `<span class="badge badge-ltd">LTD</span>`;
+          if (r.winner === "TodayTix") return `<span class="badge badge-tt">TodayTix</span>`;
+          if (r.winner === "OLT") return `<span class="badge badge-olt">OLT (Daily Min)</span>`;
+          return `<span class="badge badge-tie">Tie (${esc(r.winners.join("/"))})</span>`;
+        };
+
+        const slotLabelHtml = (r) => {
+          const tag = r.slot
+            ? `<span class="badge ${r.slotKind === "matinee" ? "badge-tt" : "badge-olt"}">${esc(r.slot)} ${r.slotKind === "matinee" ? "Mat" : "Eve"}</span>`
+            : `<span class="badge badge-tie">Daily Min</span>`;
+          return `<div><strong>${esc(fmtDateNice(r.dateKey))}</strong></div><div style="margin-top:3px;">${tag}</div>`;
+        };
+
+        els.compareTableBody.innerHTML = filtered
+          .map((r) => {
+            const ltdWin = r.ltdMin != null && r.winners.includes("LTD") ? " price-win" : "";
+            const ttWin = r.ttMin != null && r.winners.includes("TodayTix") ? " price-win" : "";
+            const oltWin = r.oltMin != null && r.winners.includes("OLT") ? " price-win" : "";
+            const ltdLink = buildLtdBookingUrl(r.ltdPerfId, r.dateKey, show);
+            const ttLink = buildTodayTixBookingUrl(show.ttId, r.ttOcc);
+            const oltDateLink = buildOltBookingUrl(state.oltShowUrl, r.dateKey);
+            const ttSub = r.ttOcc && r.ttOcc.slot ? `<div style="font-size:0.7rem;color:var(--text-secondary);">${esc(r.ttOcc.slot)}${r.ttMatchMode && r.ttMatchMode !== "exact" ? " (" + esc(r.ttMatchMode) + ")" : ""}</div>` : "";
+
+            return `
+              <tr>
+                <td>${slotLabelHtml(r)}</td>
+                <td class="price-cell${ltdWin}">${fmtGBP(r.ltdMin)}</td>
+                <td class="price-cell${ttWin}">${fmtGBP(r.ttMin)}${ttSub}</td>
+                <td class="price-cell${oltWin}">${fmtGBP(r.oltMin)}<div style="font-size:0.7rem;color:var(--text-secondary);">Daily Min</div></td>
+                <td>${winnerBadge(r)}</td>
+                <td>${r.savings > 0.01 ? `<span class="badge badge-save">Save ${fmtGBP(r.savings)}</span>` : "—"}</td>
+                <td>
+                  <div class="book-links">
+                    ${r.ltdMin != null ? `<a class="book-chip" href="${esc(ltdLink)}" target="_blank" rel="noopener">LTD ${esc(r.slot || "")}</a>` : ""}
+                    ${r.ttMin != null ? `<a class="book-chip" href="${esc(ttLink)}" target="_blank" rel="noopener">TT ${esc(r.ttOcc && r.ttOcc.slot ? r.ttOcc.slot : "")}</a>` : ""}
+                    ${r.oltMin != null ? `<a class="book-chip" href="${esc(oltDateLink)}" target="_blank" rel="noopener">OLT ${esc(r.dateKey)}</a>` : ""}
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        els.compareMobileCards.innerHTML = filtered
+          .map((r) => {
+            const ltdLink = buildLtdBookingUrl(r.ltdPerfId, r.dateKey, show);
+            const ttLink = buildTodayTixBookingUrl(show.ttId, r.ttOcc);
+            const oltDateLink = buildOltBookingUrl(state.oltShowUrl, r.dateKey);
+            return `
+              <div class="m-card">
+                <div class="m-card-head">
+                  <div>${slotLabelHtml(r)}</div>
+                  <div>${winnerBadge(r)}</div>
+                </div>
+                <div class="m-card-grid">
+                  <div class="m-price-box"><span>LTD</span><strong class="${r.winners.includes("LTD") ? "price-win" : ""}">${fmtGBP(r.ltdMin)}</strong></div>
+                  <div class="m-price-box"><span>TT ${esc(r.ttOcc && r.ttOcc.slot ? r.ttOcc.slot : "")}</span><strong class="${r.winners.includes("TodayTix") ? "price-win" : ""}">${fmtGBP(r.ttMin)}</strong></div>
+                  <div class="m-price-box"><span>OLT Min</span><strong class="${r.winners.includes("OLT") ? "price-win" : ""}">${fmtGBP(r.oltMin)}</strong></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div>${r.savings > 0.01 ? `<span class="badge badge-save">Save ${fmtGBP(r.savings)}</span>` : ""}</div>
+                  <div class="book-links">
+                    ${r.ltdMin != null ? `<a class="book-chip" href="${esc(ltdLink)}" target="_blank" rel="noopener">LTD ${esc(r.slot || "")}</a>` : ""}
+                    ${r.ttMin != null ? `<a class="book-chip" href="${esc(ttLink)}" target="_blank" rel="noopener">TT ${esc(r.ttOcc && r.ttOcc.slot ? r.ttOcc.slot : "")}</a>` : ""}
+                    ${r.oltMin != null ? `<a class="book-chip" href="${esc(oltDateLink)}" target="_blank" rel="noopener">OLT</a>` : ""}
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      /* --- TAB 2: TOP 20 CHEAPEST SEATS (LTD) --- */
+      function getFilteredLtdSeats() {
+        const q = els.seatSearch.value.trim().toLowerCase();
+        const dateVal = els.seatDateFilter.value;
+        const secVal = els.seatSectionFilter.value;
+        const hideRv = els.hideRvToggle.checked;
+        const sortVal = els.seatSort.value;
+
+        let list = state.allLtdSeats.filter((s) => {
+          if (hideRv && s.rv) return false;
+          if (dateVal !== "all" && String(s.performanceId) !== dateVal) return false;
+          if (secVal !== "all" && s.section !== secVal) return false;
+          if (q) {
+            const hay = `${s.section} ${s.seat} ${s.row} ${s.dateKey}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (sortVal === "price-desc") return b.price - a.price;
+          if (sortVal === "savings-desc") return b.savings - a.savings || a.price - b.price;
+          return a.price - b.price || a.dateKey.localeCompare(b.dateKey);
+        });
+
+        return list;
+      }
+
+      function renderSeatsTab() {
+        const prevDate = els.seatDateFilter.value;
+        const prevSec = els.seatSectionFilter.value;
+
+        els.seatDateFilter.innerHTML =
+          `<option value="all">All Scanned Dates (${state.ltdPerformances.length})</option>` +
+          state.ltdPerformances
+            .map((p) => `<option value="${esc(p.performanceId)}">${esc(fmtDateTimeNice(p.performanceDate))}</option>`)
+            .join("");
+        if (Array.from(els.seatDateFilter.options).some((o) => o.value === prevDate)) {
+          els.seatDateFilter.value = prevDate;
+        }
+
+        const sections = Array.from(new Set(state.allLtdSeats.map((s) => s.section))).sort(
+          (a, b) => sectionSortRank(a) - sectionSortRank(b)
+        );
+        els.seatSectionFilter.innerHTML =
+          `<option value="all">All Sections (${sections.length})</option>` +
+          sections.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+        if (sections.includes(prevSec)) els.seatSectionFilter.value = prevSec;
+
+        const filtered = getFilteredLtdSeats();
+        const top20 = filtered.slice(0, 20);
+        els.countSeats.textContent = filtered.length;
+
+        if (top20.length === 0) {
+          const msg = state.scanning
+            ? "Scanning live LTD seat inventory..."
+            : "No LTD seats match your current filters.";
+          els.seatsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">${esc(msg)}</td></tr>`;
+          els.seatsMobileCards.innerHTML = `<div class="empty-state">${esc(msg)}</div>`;
+          return;
+        }
+
+        els.seatsTableBody.innerHTML = top20
+          .map((s, idx) => {
+            const bookUrl = buildLtdBookingUrl(s.performanceId, s.dateKey, state.currentShow);
+            const saveHtml =
+              s.savings > 0.01
+                ? `<span class="price-strike">${fmtGBP(s.facePrice)}</span> <span class="badge badge-save">-${fmtGBP(s.savings)}</span>`
+                : "";
+            return `
+              <tr>
+                <td style="font-family:var(--font-mono);color:var(--gold);font-weight:700;">#${idx + 1}</td>
+                <td>${esc(fmtDateTimeNice(s.performanceDate))}</td>
+                <td><strong>${esc(s.section)}</strong></td>
+                <td style="font-family:var(--font-mono);">${esc(s.seat)}</td>
+                <td class="price-cell price-win">${fmtGBP(s.price)}${saveHtml}</td>
+                <td>${s.rv ? `<span class="badge badge-rv">Restricted View</span>` : `<span style="color:var(--text-secondary);font-size:0.8rem;">Clear</span>`}</td>
+                <td>
+                  <div class="book-links">
+                    <button class="book-chip" type="button" data-jump-perf="${esc(s.performanceId)}" data-jump-seat="${esc(s.key)}">🗺️ Map</button>
+                    <a class="book-chip" href="${esc(bookUrl)}" target="_blank" rel="noopener">Book ${esc(s.slot || "LTD")}</a>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        els.seatsMobileCards.innerHTML = top20
+          .map((s, idx) => {
+            const bookUrl = buildLtdBookingUrl(s.performanceId, s.dateKey, state.currentShow);
+            return `
+              <div class="m-card">
+                <div class="m-card-head">
+                  <span><strong style="color:var(--gold);">#${idx + 1}</strong> ${esc(s.section)} • <strong>${esc(s.seat)}</strong></span>
+                  <span class="price-cell price-win">${fmtGBP(s.price)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">
+                  ${esc(fmtDateTimeNice(s.performanceDate))}
+                  ${s.rv ? ` • <span class="badge badge-rv">RV</span>` : ""}
+                  ${s.savings > 0.01 ? ` • <span class="badge badge-save">Save ${fmtGBP(s.savings)}</span>` : ""}
+                </div>
+                <div class="book-links">
+                  <button class="book-chip" type="button" data-jump-perf="${esc(s.performanceId)}" data-jump-seat="${esc(s.key)}">🗺️ View on Map</button>
+                  <a class="book-chip" href="${esc(bookUrl)}" target="_blank" rel="noopener">Book ${esc(s.slot || "LTD")}</a>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      /* --- TAB 3: INTERACTIVE VENUE SEAT MAP (LTD) --- */
+      function renderMapTab() {
+        els.countMap.textContent = state.ltdPerformances.length;
+
+        if (state.ltdPerformances.length === 0) {
+          els.mapPerfSelect.innerHTML = `<option value="">No performances loaded</option>`;
+          els.mapCanvas.innerHTML = `<div class="empty-state">${state.scanning ? "Scanning LTD seat maps..." : "Scan a show to load the interactive LTD venue seat map."}</div>`;
+          return;
+        }
+
+        els.mapPerfSelect.innerHTML = state.ltdPerformances
+          .map((p) => `<option value="${esc(p.performanceId)}">${esc(fmtDateTimeNice(p.performanceDate))} (${p.seats.length} seats)</option>`)
+          .join("");
+
+        if (!state.selectedPerfId || !state.ltdPerformances.some((p) => String(p.performanceId) === String(state.selectedPerfId))) {
+          state.selectedPerfId = state.ltdPerformances[0].performanceId;
+        }
+        els.mapPerfSelect.value = String(state.selectedPerfId);
+
+        const perf = state.ltdPerformances.find((p) => String(p.performanceId) === String(state.selectedPerfId));
+        if (!perf) return;
+
+        const seats = perf.seats
+          .map((s) => ({
+            key: `${perf.performanceId}-${s.A}-${s.S}`,
+            performanceId: perf.performanceId,
+            performanceDate: perf.performanceDate,
+            section: s.A || "General",
+            seat: s.S || `${s.R || ""}${s.N || ""}`,
+            row: s.R || "",
+            num: s.N || "",
+            price: Number(s.SP),
+            facePrice: Number(s.FP || s.SP),
+            rv: Boolean(s.RV),
+          }))
+          .filter((s) => Number.isFinite(s.price) && s.price > 0);
+
+        const prices = seats.map((s) => s.price);
+        const minP = Math.min(...prices);
+        const maxP = Math.max(...prices);
+        const span = Math.max(1, maxP - minP);
+
+        const top20Keys = new Set(
+          [...seats]
+            .sort((a, b) => a.price - b.price)
+            .slice(0, 20)
+            .map((s) => s.key)
+        );
+
+        const getBandClass = (price) => {
+          const ratio = (price - minP) / span;
+          if (ratio <= 0.2) return "band-1";
+          if (ratio <= 0.4) return "band-2";
+          if (ratio <= 0.65) return "band-3";
+          if (ratio <= 0.85) return "band-4";
+          return "band-5";
+        };
+
+        const bySection = new Map();
+        for (const s of seats) {
+          if (!bySection.has(s.section)) bySection.set(s.section, new Map());
+          const rowMap = bySection.get(s.section);
+          const rKey = s.row || "?";
+          if (!rowMap.has(rKey)) rowMap.set(rKey, []);
+          rowMap.get(rKey).push(s);
+        }
+
+        const sortedSections = Array.from(bySection.keys()).sort(
+          (a, b) => sectionSortRank(a) - sectionSortRank(b)
+        );
+
+        let html = `<div class="stage-bar">STAGE</div>`;
+
+        for (const secName of sortedSections) {
+          const rowMap = bySection.get(secName);
+          const sortedRows = Array.from(rowMap.keys()).sort((a, b) => rowSortRank(a) - rowSortRank(b));
+
+          html += `<div class="seat-section"><div class="seat-section-title">${esc(secName)}</div>`;
+          for (const rName of sortedRows) {
+            const rowSeats = rowMap.get(rName).sort((a, b) => {
+              const na = parseInt(a.num, 10);
+              const nb = parseInt(b.num, 10);
+              if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+              return String(a.seat).localeCompare(String(b.seat));
+            });
+
+            html += `<div class="seat-row"><span class="row-label">${esc(rName)}</span>`;
+            for (const s of rowSeats) {
+              const cls = [
+                "seat-dot",
+                getBandClass(s.price),
+                top20Keys.has(s.key) ? "top20" : "",
+                s.rv ? "rv" : "",
+                state.selectedSeatKey === s.key ? "selected" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              html += `<button type="button" class="${cls}" data-seat-key="${esc(s.key)}" data-price="${esc(s.price)}" data-section="${esc(s.section)}" data-seat="${esc(s.seat)}" data-rv="${s.rv ? "1" : "0"}">${esc(s.num || s.seat)}</button>`;
+            }
+            html += `</div>`;
+          }
+          html += `</div>`;
+        }
+
+        els.mapCanvas.innerHTML = html;
+        els.mapCanvas.style.transform = `scale(${state.mapZoom})`;
+
+        if (state.selectedSeatKey) {
+          const sel = seats.find((s) => s.key === state.selectedSeatKey);
+          if (sel) renderSeatInspector(sel);
+        }
+      }
+
+      function renderSeatInspector(seat) {
+        const show = state.currentShow;
+        const venue = show.venue || show.name;
+        const spSlug = show.seatplanSlug || venue.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const googleQuery = encodeURIComponent(`${venue} ${seat.section} row ${seat.row} seat ${seat.num} view`);
+        const avfmsQuery = encodeURIComponent(`${venue} ${seat.section} ${seat.seat}`);
+        const bookUrl = buildLtdBookingUrl(seat.performanceId, seat.dateKey, show);
+        const savings = Math.max(0, seat.facePrice - seat.price);
+
+        els.seatInspector.innerHTML = `
+          <h3>${esc(seat.section)} — Seat ${esc(seat.seat)}</h3>
+          <div class="inspector-meta">
+            ${esc(venue)}<br/>
+            ${esc(fmtDateTimeNice(seat.performanceDate))}${seat.slot ? ` (${esc(seat.slot)})` : ""}
+          </div>
+          <div class="inspector-price">
+            ${fmtGBP(seat.price)}
+            ${savings > 0.01 ? `<span class="price-strike">${fmtGBP(seat.facePrice)}</span>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            ${seat.rv ? `<span class="badge badge-rv">Restricted View</span>` : `<span class="badge badge-ltd">Clear View</span>`}
+            ${savings > 0.01 ? `<span class="badge badge-save">Save ${fmtGBP(savings)}</span>` : ""}
+          </div>
+          <div class="inspector-links">
+            <a class="btn btn-primary btn-sm" href="${esc(bookUrl)}" target="_blank" rel="noopener">🎟️ Book on LTD (${esc(seat.slot || "Exact Slot")})</a>
+            <a class="btn btn-secondary btn-sm" href="https://www.google.com/search?tbm=isch&q=${googleQuery}" target="_blank" rel="noopener">📸 Find Exact Seat Photo (Google)</a>
+            <a class="btn btn-secondary btn-sm" href="https://seatplan.com/london/${esc(spSlug)}/" target="_blank" rel="noopener">👀 SeatPlan Section Views</a>
+            <a class="btn btn-secondary btn-sm" href="https://seatplan.com/london/${esc(spSlug)}/seating-plan/" target="_blank" rel="noopener">🗺️ SeatPlan Interactive Map</a>
+            <a class="btn btn-secondary btn-sm" href="https://aviewfrommyseat.com/search.php?q=${avfmsQuery}" target="_blank" rel="noopener">🎭 A View From My Seat</a>
+          </div>
+        `;
+      }
+
+      /* ========================================================================
+         COPY & CSV EXPORT
+         ======================================================================== */
+      function copyTop20Summary() {
+        const top20 = getFilteredLtdSeats().slice(0, 20);
+        if (top20.length === 0) {
+          showToast("No seats to copy.");
+          return;
+        }
+        const lines = [
+          `${state.currentShow.name} — Top ${top20.length} Cheapest LTD Seats`,
+          ...top20.map(
+            (s, i) =>
+              `${i + 1}. ${fmtGBP(s.price)} | ${s.section} ${s.seat}${s.rv ? " (RV)" : ""} | ${fmtDateTimeNice(s.performanceDate)}`
+          ),
+        ];
+        const ta = document.createElement("textarea");
+        ta.value = lines.join("\n");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(`Copied Top ${top20.length} seats to clipboard!`);
+        } catch (e) {
+          showToast("Copy failed in this browser.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function exportSeatsCsv() {
+        const list = getFilteredLtdSeats();
+        if (list.length === 0) {
+          showToast("No seats to export.");
+          return;
+        }
+        const header = ["Rank", "Date", "Slot", "Section", "Row", "Seat", "PriceGBP", "FaceValueGBP", "SavingsGBP", "RestrictedView", "BookingURL"];
+        const rows = list.map((s, i) => [
+          i + 1,
+          `"${(s.performanceDate || "").replace(/"/g, '""')}"`,
+          `"${s.slot || ""}"`,
+          `"${s.section.replace(/"/g, '""')}"`,
+          `"${s.row.replace(/"/g, '""')}"`,
+          `"${s.seat.replace(/"/g, '""')}"`,
+          s.price.toFixed(2),
+          s.facePrice.toFixed(2),
+          s.savings.toFixed(2),
+          s.rv ? "Yes" : "No",
+          buildLtdBookingUrl(s.performanceId, s.dateKey, state.currentShow),
+        ]);
+        const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${state.currentShow.id}-ltd-seats.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${list.length} seats to CSV.`);
+      }
+
+      /* ========================================================================
+         TAB SWITCHING & EVENT LISTENERS
+         ======================================================================== */
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        ["compare", "seats", "map", "offers"].forEach((t) => {
+          $("tab-" + t).classList.toggle("hidden", t !== tabName);
+        });
+      }
+
+      function init() {
+        els.showSelect.innerHTML = SHOW_PRESETS.map(
+          (s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.venue ? ` — ${esc(s.venue)}` : ""}</option>`
+        ).join("");
+        els.showSelect.value = "wicked";
+        els.venueDisplay.textContent = `Venue: ${SHOW_PRESETS[0].venue}`;
+
+        els.showSelect.addEventListener("change", () => {
+          const isCustom = els.showSelect.value === "custom";
+          els.customShowBox.classList.toggle("hidden", !isCustom);
+          const show = getActiveShowConfig();
+          els.venueDisplay.textContent = show.venue ? `Venue: ${show.venue}` : "";
+        });
+
+        els.toggleAdvancedBtn.addEventListener("click", () => {
+          els.advancedBox.classList.toggle("hidden");
+        });
+
+        els.scanBtn.addEventListener("click", startScan);
+        els.stopBtn.addEventListener("click", stopScan);
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        els.onlyAllThreeToggle.addEventListener("change", () => renderCompareTab(buildComparisonRows()));
+        els.compareSlotFilter.addEventListener("change", () => renderCompareTab(buildComparisonRows()));
+        els.compareMonthFilter.addEventListener("change", () => renderCompareTab(buildComparisonRows()));
+        els.compareSort.addEventListener("change", () => renderCompareTab(buildComparisonRows()));
+
+        els.seatSearch.addEventListener("input", renderSeatsTab);
+        els.seatDateFilter.addEventListener("change", renderSeatsTab);
+        els.seatSectionFilter.addEventListener("change", renderSeatsTab);
+        els.hideRvToggle.addEventListener("change", renderSeatsTab);
+        els.seatSort.addEventListener("change", renderSeatsTab);
+        els.copyTop20Btn.addEventListener("click", copyTop20Summary);
+        els.exportCsvBtn.addEventListener("click", exportSeatsCsv);
+
+        const handleJumpClick = (e) => {
+          const btn = e.target.closest("[data-jump-perf]");
+          if (!btn) return;
+          state.selectedPerfId = btn.dataset.jumpPerf;
+          state.selectedSeatKey = btn.dataset.jumpSeat;
+          switchTab("map");
+          renderMapTab();
+          const seatEl = els.mapCanvas.querySelector(`[data-seat-key="${CSS.escape(state.selectedSeatKey)}"]`);
+          if (seatEl) seatEl.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+        };
+        els.seatsTableBody.addEventListener("click", handleJumpClick);
+        els.seatsMobileCards.addEventListener("click", handleJumpClick);
+
+        els.mapPerfSelect.addEventListener("change", () => {
+          state.selectedPerfId = els.mapPerfSelect.value;
+          state.selectedSeatKey = null;
+          renderMapTab();
+        });
+
+        els.zoomInBtn.addEventListener("click", () => {
+          state.mapZoom = Math.min(2, +(state.mapZoom + 0.15).toFixed(2));
+          els.mapCanvas.style.transform = `scale(${state.mapZoom})`;
+        });
+        els.zoomOutBtn.addEventListener("click", () => {
+          state.mapZoom = Math.max(0.55, +(state.mapZoom - 0.15).toFixed(2));
+          els.mapCanvas.style.transform = `scale(${state.mapZoom})`;
+        });
+        els.zoomResetBtn.addEventListener("click", () => {
+          state.mapZoom = 1;
+          els.mapCanvas.style.transform = "scale(1)";
+        });
+
+        els.mapCanvas.addEventListener("click", (e) => {
+          const dot = e.target.closest(".seat-dot");
+          if (!dot) return;
+          state.selectedSeatKey = dot.dataset.seatKey;
+          els.mapCanvas.querySelectorAll(".seat-dot.selected").forEach((el) => el.classList.remove("selected"));
+          dot.classList.add("selected");
+          const seat = state.allLtdSeats.find((s) => s.key === state.selectedSeatKey);
+          if (seat) renderSeatInspector(seat);
+        });
+
+        els.mapCanvas.addEventListener("mouseover", (e) => {
+          const dot = e.target.closest(".seat-dot");
+          if (!dot) return;
+          els.seatTooltip.innerHTML = `
+            <strong>${esc(dot.dataset.section)} • ${esc(dot.dataset.seat)}</strong><br/>
+            Price: <strong style="color:#6ee7b7;">${fmtGBP(dot.dataset.price)}</strong>
+            ${dot.dataset.rv === "1" ? `<br/><span style="color:#fda4af;">⚠ Restricted View</span>` : ""}
+          `;
+          els.seatTooltip.classList.remove("hidden");
+        });
+
+        els.mapCanvas.addEventListener("mousemove", (e) => {
+          if (els.seatTooltip.classList.contains("hidden")) return;
+          els.seatTooltip.style.left = e.clientX + 14 + "px";
+          els.seatTooltip.style.top = e.clientY + 14 + "px";
+        });
+
+        els.mapCanvas.addEventListener("mouseout", (e) => {
+          if (e.target.closest(".seat-dot")) {
+            els.seatTooltip.classList.add("hidden");
+          }
+        });
+
+        startScan();
+      }
+
+      /* ========================================================================
+         HIDDEN OFFERS (tab-offers) — seat-verified offers from offers_data.js
+         ======================================================================== */
+      function applyOffersPriceFilter() {
+        const grid = $("offersGrid"); const inp = $("offersMaxPrice");
+        if (!grid) return;
+        const max = inp && inp.value !== "" ? parseFloat(inp.value) : NaN;
+        grid.querySelectorAll(".seat-row, .offer-card").forEach(r => {
+          if (!r.dataset.priceInit) {
+            const pc = r.querySelector(".price-chip"); let p = NaN;
+            if (pc) { const m = /£\s?([\d.,]+)/.exec(pc.textContent || ""); if (m) p = parseFloat(m[1].replace(/,/g, "")); }
+            r.dataset.price = isNaN(p) ? "" : String(p); r.dataset.priceInit = "1";
+          }
+          const p = r.dataset.price === "" ? NaN : parseFloat(r.dataset.price);
+          r.style.display = (!isNaN(max) && !isNaN(p) && p > max) ? "none" : "";
+        });
+      }
+
+      function renderOffers() {
+        const grid = $("offersGrid");
+        if (!grid) return;
+        const D = window.OFFERS_DATA;
+        if (!D || !D.sites) {
+          grid.innerHTML =
+            '<div class="offers-empty">No offers snapshot found. Generate it with:<br><br><code>node offer-hunt.mjs ltd</code> · <code>node offer-hunt.mjs tt</code> · <code>node offer-hunt.mjs olt</code> · <code>node offer-hunt.mjs see</code> · <code>node offer-hunt.mjs merge</code><br><br>then keep <code>offers_data.js</code> next to this file and reload.</div>';
+          return;
+        }
+        const onlySeatsEl = $("onlySeatsToggle");
+        const onlySeats = !!(onlySeatsEl && onlySeatsEl.checked);
+        document.body.classList.toggle("only-seats", onlySeats);
+        $("offersStamp").textContent =
+          "Snapshot generated " + new Date(D.generated).toLocaleString() + " · " + (D.source || "offer-hunt.mjs");
+        let totalLive = 0;
+        const order = ["ltd", "tt", "olt", "see"];
+        const badgeCls = { ltd: "badge-ltd", tt: "badge-tt", olt: "badge-olt", see: "badge-see" };
+        const badgeTxt = { ltd: "LTD", tt: "TodayTix", olt: "OLT", see: "See Tickets" };
+        let html = "";
+        // seat-verified deals (seat-verify.mjs via apiBase — promotions, quantities, direct booking links)
+        const SD = D.seatDeals || [];
+        if (SD.length) {
+          const bt2 = { ltd: "LTD", tt: "TodayTix", olt: "OLT" };
+          html += '<div class="offer-site"><div class="offer-site-head"><span class="badge badge-save">✅ LIVE</span><h3>Seat-Verified Hidden Offers</h3><span class="marker-chip">' + SD.length + ' deals · checked ' + new Date(D.seatChecked || D.generated).toLocaleTimeString() + '</span></div>';
+          html += '<div class="offers-cards">' + SD.map(d =>
+            '<div class="offer-card">' +
+            '<div class="path">' + esc(bt2[d.provider] || d.provider) + ' · ' + esc(d.show) + (d.via ? ' · via ' + esc(d.via) : '') + '</div>' +
+            '<h4><a href="' + esc(d.bookUrl) + '" target="_blank" rel="noopener">' + esc(d.show) + ' — from £' + Number(d.minPrice).toFixed(2) + '</a></h4>' +
+            '<div class="offer-prices"><span class="price-chip">from £' + Number(d.minPrice).toFixed(2) + '</span>' +
+            (d.extras && d.extras.median ? '<span class="marker-chip">median £' + Number(d.extras.median).toFixed(2) + '</span>' : '') +
+            '<span class="marker-chip">' + esc(String(d.quantity)) + ' ' + esc(d.unit || 'available') + '</span>' +
+            (d.perfDate ? '<span class="marker-chip">' + esc(String(d.perfDate).replace("T", " ").slice(0, 16)) + '</span>' : '') +
+            '</div>' +
+            '<div class="offer-meta">' + esc(d.offerEvidence || '') +
+            (d.extras && d.extras.cheapestSeat && d.extras.cheapestSeat.area ? ' · cheapest: ' + esc(d.extras.cheapestSeat.area + ' ' + (d.extras.cheapestSeat.id || "")) + (d.extras.cheapestSeat.classFlags ? ' [' + esc(d.extras.cheapestSeat.classFlags) + ']' : '') : '') +
+            '</div>' +
+            '<div style="margin-top:10px"><a class="btn btn-primary btn-sm" href="' + esc(d.bookUrl) + '" target="_blank" rel="noopener">Book / view seats</a></div>' +
+            '</div>').join('') + '</div></div>';
+        }
+        for (const k of order) {
+          const s = D.sites[k];
+          if (!s) continue;
+          const seats = s.seats || [];
+          const listings = s.listings || [];
+          const liveSeats = seats.filter(x => x.hasSeats);
+          const tourShows = s.shows || [];
+          const liveCount = liveSeats.length + listings.length + tourShows.length;
+          totalLive += liveCount;
+          html += '<div class="offer-site"><div class="offer-site-head"><span class="badge ' + badgeCls[k] + '">' + badgeTxt[k] + '</span><h3>' + esc(s.label || k) + '</h3><span class="marker-chip">' + liveCount + ' live</span></div>';
+
+          if (k === "ltd" && seats.length) {
+            html += '<div class="offer-subhead">🪑 Live seat deals — real availability, sampled performances</div>';
+            html += seats.map(x => {
+              if (!x.hasSeats) {
+                return '<div class="seat-row dim"><span class="nm">' + esc(x.title || x.slug) + '</span><span class="marker-chip">no seats in sampled performances</span><a class="bk" href="' + esc(x.showUrl) + '" target="_blank" rel="noopener">show →</a></div>';
+              }
+              return '<div class="seat-row"><a href="' + esc(x.bestDeepLink) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(x.title || x.slug) + '</a>'
+                + '<span class="price-chip">from £' + esc(String(x.bestCheapest)) + '</span>'
+                + '<span class="marker-chip">' + esc(x.bestSeat || '') + ' · ' + esc(String(x.bestSeatCount)) + ' seats · ' + esc(String(x.bestMonth)) + '/' + esc(String((x.performances && x.performances[0] && x.performances[0].year) || '')) + '</span>'
+                + (x.discountedTotal > 0 ? '<span class="badge badge-save">' + x.discountedTotal + ' seats below face value</span>' : '')
+                + '<a class="bk" href="' + esc(x.bestDeepLink) + '" target="_blank" rel="noopener">Book this seat →</a></div>';
+            }).join("");
+          }
+          if (listings.length) {
+            html += '<div class="offer-subhead">🎟️ Live listings — current from-prices</div>';
+            html += listings.map(l =>
+              '<div class="seat-row"><a href="' + esc(l.url) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(l.show) + '</a>'
+              + '<span class="price-chip">from £' + esc(String(l.from)) + '</span>'
+              + '<a class="bk" href="' + esc(l.url) + '" target="_blank" rel="noopener">View →</a></div>').join("");
+          }
+
+          if (k === "see" && tourShows.length) {
+            html += '<div class="offer-subhead">🎭 Tour-calendar cheapest (See Tickets) — from-price per show</div>';
+            html += tourShows.map(x =>
+              '<div class="seat-row"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(x.name) + '</a>'
+              + (x.min != null ? '<span class="price-chip">from £' + Number(x.min).toFixed(2) + '</span>' : '')
+              + '<span class="marker-chip">' + esc(String(x.n)) + ' perfs' + (x.minDates && x.minDates[0] ? ' · min from ' + esc(x.minDates[0]) : '') + '</span>'
+              + (x.cheap && x.cheap[0] ? '<span class="marker-chip">cheapest ' + esc(x.cheap[0].date + ' ' + x.cheap[0].time) + '</span>' : '')
+              + '<a class="bk" href="' + esc(x.url) + '" target="_blank" rel="noopener">View dates →</a></div>').join("");
+          }
+
+          // v2: OLT WP-REST hidden flags (on-sale-soon / embargoed / access-only / new / recent)
+          // links open the WP REST JSON — the normal /show/<slug>/ page 302s to the homepage
+          if (s.oltRest) {
+            const o = s.oltRest;
+            const oss = o.onSaleSoon || [], emb = o.embargoed || [], acc = o.accessShowOnly || [];
+            const rid = x => (String(x.slug || '').match(/(\d+)$/) || [])[1] || '';
+            const rurl = x => 'https://officiallondontheatre.com/wp-json/wp/v2/show/' + rid(x) + '?_fields=id,slug,title,link,excerpt,acf';
+            if (oss.length || emb.length || acc.length) {
+              html += '<div class="offer-subhead">🕵️ OLT WP-REST hidden flags — not shown in the site UI (links open REST JSON; the normal /show/ page 302s to the homepage)</div>';
+              html += oss.map(x => '<div class="seat-row"><span class="badge badge-save">ON SALE SOON</span><b>' + esc(x.title) + '</b>'
+                + '<span class="marker-chip">' + esc([x.previewsFrom && ('previews ' + x.previewsFrom), x.opening && ('opens ' + x.opening), x.closing && ('closes ' + x.closing), x.onSaleFrom && ('sale ' + x.onSaleFrom)].filter(Boolean).join(' · ')) + '</span>'
+                + (x.message ? '<span class="marker-chip">' + esc(String(x.message).slice(0, 80)) + '</span>' : '')
+                + (x.tourIds && x.tourIds.length ? '<span class="marker-chip">tour ' + esc(x.tourIds.join(', ')) + '</span>' : '')
+                + '<a class="bk" href="' + esc(rurl(x)) + '" target="_blank" rel="noopener">REST data →</a></div>').join('');
+              html += emb.map(x => '<div class="seat-row"><span class="badge badge-olt">EMBARGOED</span><b>' + esc(x.title) + '</b>'
+                + '<span class="marker-chip">' + esc([x.opening && ('opens ' + x.opening), x.closing && ('closes ' + x.closing)].filter(Boolean).join(' · ')) + '</span>'
+                + '<a class="bk" href="' + esc(rurl(x)) + '" target="_blank" rel="noopener">REST data →</a></div>').join('');
+              if (acc.length) html += '<details><summary><span class="badge badge-olt">ACCESS SHOWS</span> ' + acc.length + ' flagged show_access_show_only — click to list (each link opens REST JSON)</summary>'
+                + acc.map(x => '<div class="seat-row"><a href="' + esc(rurl(x)) + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(x.title) + '</a>'
+                  + '<span class="marker-chip">' + esc([x.opening && ('opens ' + x.opening), x.closing && ('closes ' + x.closing)].filter(Boolean).join(' · ')) + '</span></div>').join('') + '</details>';
+            }
+            const gd = (o.grid || []).filter(x => x.discount > 0 || (x.offerStart && x.offerEnd));
+            if (gd.length) html += '<div class="seat-row"><span class="badge badge-olt">GRID DISCOUNTS</span><span class="marker-chip">' + esc(gd.slice(0, 6).map(x => x.name + ' ' + x.discount + '% ' + (x.offerStart || '') + '→' + (x.offerEnd || '')).join(' · ')) + '</span></div>';
+            if ((o.newToOlt || []).length) html += '<details><summary><span class="badge badge-olt">NEW TO OLT</span> ' + o.newToOlt.length + ' shows flagged new_to_olt — click to list (REST JSON links)</summary>'
+              + o.newToOlt.map(x => '<div class="seat-row"><a href="' + esc('https://officiallondontheatre.com/wp-json/wp/v2/show/' + rid(x) + '?_fields=id,slug,title,link,excerpt,acf') + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(x.title) + '</a>'
+                + '<span class="marker-chip">' + esc((x.from || '') + '..' + (x.to || '')) + '</span></div>').join('') + '</details>';
+            if ((o.recentlyAdded || []).length) html += '<details><summary><span class="badge badge-olt">RECENTLY ADDED</span> ' + o.recentlyAdded.length + ' shows added in last 14 days (REST JSON links)</summary>'
+              + o.recentlyAdded.map(x => '<div class="seat-row"><a href="' + esc('https://officiallondontheatre.com/wp-json/wp/v2/show/' + rid(x) + '?_fields=id,slug,title,link,excerpt,acf') + '" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">' + esc(x.title) + '</a>'
+                + '<span class="marker-chip">' + esc(String(x.date || '').slice(0, 10)) + '</span></div>').join('') + '</details>';
+          }
+          if (s.sitemapStats) {
+            const ss = s.sitemapStats, bits = [];
+            if (ss.showUrls != null) bits.push('show sitemap: ' + Number(ss.showUrls).toLocaleString() + ' URLs (' + ss.showSitemaps + ' maps)');
+            if (ss.londonShows != null) bits.push('sitemap: ' + Number(ss.total).toLocaleString() + ' URLs · ' + Number(ss.londonShows).toLocaleString() + ' London shows');
+            if (ss.events != null) bits.push('events sitemap: ' + Number(ss.events).toLocaleString() + ' · booking: ' + (ss.booking != null ? Number(ss.booking).toLocaleString() : 'n/a'));
+            if (bits.length) html += '<div class="offer-meta">🗺️ ' + esc(bits.join(' · ')) + '</div>';
+          }
+
+          if (s.signals && s.signals.length) {
+            html += '<ul class="offer-signals">' + s.signals.map(x => '<li>' + (x.kind === "robots" ? "🤖 " : "🏷️ ") + '<b>' + esc(String(x.text).slice(0, 240)) + '</b></li>').join('') + '</ul>';
+          }
+          html += '<div class="offer-pages">';
+          if (s.pages && s.pages.length) {
+            html += '<div class="offer-subhead">📄 Discovered offer pages (may be outdated — filtered when the toggle is on)</div>'
+              + '<div class="offers-cards">' + s.pages.map(p =>
+                '<div class="offer-card">' +
+                '<div class="path">' + esc(p.path) + '</div>' +
+                '<h4><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.title || p.path) + '</a></h4>' +
+                '<div>' + (p.unadvertised ? '<span class="badge badge-save">UNADVERTISED</span> ' : '') + (p.discoveredVia ? '<span class="marker-chip">via ' + esc(p.discoveredVia) + '</span>' : '') + '</div>' +
+                (p.prices && p.prices.length ? '<div class="offer-prices">' + p.prices.slice(0, 6).map(pr => '<span class="price-chip">' + esc(pr) + '</span>').join('') + '</div>' : '') +
+                (p.markers && p.markers.length ? '<div class="offer-prices">' + p.markers.slice(0, 5).map(mk => '<span class="marker-chip">' + esc(mk) + '</span>').join('') + '</div>' : '') +
+                '<div class="offer-meta">' + (p.linkedFromHome ? 'linked from homepage' : 'not linked from homepage') + (p.meta ? ' · ' + esc(String(p.meta).slice(0, 130)) : '') + '</div>' +
+                '</div>').join('') + '</div>';
+          }
+          if (s.note) html += '<div class="offers-empty">' + esc(s.note) + '</div>';
+          html += '</div></div>';
+        }
+        grid.innerHTML = html;
+        try { applyOffersPriceFilter(); } catch (e) { }
+        const c = $("countOffers");
+        if (c) c.textContent = String(totalLive);
+        const rf = $("offersRefresh");
+        if (rf && !rf.dataset.wired) {
+          rf.dataset.wired = "1";
+          rf.addEventListener("click", async () => {
+            rf.disabled = true;
+            try {
+              const apiBase = getApiBase();
+              const res = await fetch(apiBase + "?offers=all");
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const j = await res.json();
+              if (!j || !j.sites) throw new Error("bad payload");
+              window.OFFERS_DATA = j;
+              renderOffers();
+              showToast("Hidden offers refreshed from API.");
+            } catch (e) {
+              showToast("Live offers endpoint not on this API base yet — showing bundled snapshot.");
+            } finally {
+              rf.disabled = false;
+            }
+          });
+        }
+      }
+
+      (function wireOffers() {
+        const ob = document.querySelector('.tab-btn[data-tab="offers"]');
+        if (ob) ob.addEventListener("click", () => setTimeout(renderOffers, 0));
+        const tg = document.getElementById("onlySeatsToggle");
+        if (tg) tg.addEventListener("change", renderOffers);
+        const mp = document.getElementById("offersMaxPrice");
+        if (mp) mp.addEventListener("input", applyOffersPriceFilter);
+        const u5 = document.getElementById("offersUnder5");
+        if (u5) u5.addEventListener("click", function () { const el = document.getElementById("offersMaxPrice"); if (el) { el.value = "5"; applyOffersPriceFilter(); } });
+        try { renderOffers(); } catch (e) { /* offers_data.js may be absent */ }
+      })();
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
