@@ -1,0 +1,26 @@
+/* offers-freshness.css — Styles for the Hidden Offers snapshot freshness badge */
+.offers-age-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.offers-age-badge.is-fresh {
+  background: #163a28;
+  color: #9ef0c0;
+  border: 1px solid #2d7a52;
+}
+
+.offers-age-badge.is-stale {
+  background: #5c1d1d;
+  color: #ffb4b4;
+  border: 1px solid #a33a3a;
+}
