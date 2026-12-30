@@ -1,0 +1,52 @@
+/* kpi-links.css — Clickable booking links on the 4 KPI dashboard cards */
+.kpi-card.is-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card.is-clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.kpi-card.is-clickable:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.kpi-book-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.kpi-book-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.kpi-book-link:hover {
+  text-decoration: none;
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--bg-surface-3);
+}
+
+.kpi-book-link.primary {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+  color: #fde047;
+}
